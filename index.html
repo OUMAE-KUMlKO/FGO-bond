@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FGO 羁绊户口本</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #12151c;
+    --panel-2: #171b24;
+    --line: #232936;
+    --line-soft: #1b202a;
+    --text: #e8eaf0;
+    --muted: #8b93a7;
+    --gold: #e3c06a;
+    --gold-soft: #2a2417;
+    --ok: #58b98a;
+    --bad: #4a4f5e;
+    --saber: #4f7bd8; --archer: #cf5a5a; --lancer: #d9a441; --rider: #6fb1c9;
+    --caster: #9a6fd0; --assassin: #7d8a9e; --berserker: #c05a7a; --extra: #b08a4a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+    font-size: 14px; -webkit-font-smoothing: antialiased;
+  }
+  #app { display: flex; flex-direction: column; height: 100vh; min-height: 620px; }
+
+  /* ---------- 顶栏 ---------- */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 22px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #141821, #0f1218);
+    flex: 0 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center;
+    background: radial-gradient(circle at 30% 25%, #4a3a18, #1b1508);
+    border: 1px solid #6b5626; color: var(--gold); font-size: 20px; font-weight: 700;
+    font-family: "Yu Mincho", "Songti SC", serif;
+  }
+  .brand h1 { margin: 0; font-size: 17px; letter-spacing: .5px; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .top-actions { display: flex; align-items: center; gap: 14px; }
+  .ver { color: var(--muted); font-size: 12px; }
+
+  .seg { display: inline-flex; background: #0d1016; border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); padding: 6px 14px;
+    border-radius: 6px; cursor: pointer; font-size: 13px; font-family: inherit;
+  }
+  .seg button.on { background: var(--gold); color: #1a1508; font-weight: 600; }
+  .seg button:not(.on):hover { color: var(--text); background: #1b202a; }
+
+  .switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; color: var(--muted); font-size: 13px; }
+  .switch input { appearance: none; width: 34px; height: 19px; border-radius: 20px; background: #2a3040; position: relative; cursor: pointer; transition: .15s; }
+  .switch input:checked { background: var(--gold); }
+  .switch input::after {
+    content: ''; position: absolute; width: 15px; height: 15px; border-radius: 50%;
+    background: #0b0d12; top: 2px; left: 2px; transition: .15s;
+  }
+  .switch input:checked::after { left: 17px; background: #fff; }
+
+  /* ---------- 主区 ---------- */
+  main { flex: 1; display: grid; grid-template-columns: 392px minmax(0, 1fr); min-height: 0; }
+  .panel { min-height: 0; display: flex; flex-direction: column; }
+  .panel:first-child { border-right: 1px solid var(--line); background: #0e1117; }
+
+  .panel-head { padding: 12px 12px 8px; border-bottom: 1px solid var(--line-soft); }
+  #q {
+    width: 100%; background: #0a0d12; border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 9px 11px; font-size: 13px; outline: none; font-family: inherit;
+  }
+  #q:focus { border-color: #4a3f22; box-shadow: 0 0 0 3px rgba(227,192,106,.08); }
+  .tabs { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+  .tabs button {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 4px 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit;
+  }
+  .tabs button.on { background: var(--gold-soft); color: var(--gold); border-color: #4a3f22; }
+  .tabs button:hover { color: var(--text); }
+
+  .ce-list { overflow-y: auto; padding: 8px; flex: 1; }
+
+  /* ---------- 礼装卡 ---------- */
+  .ce {
+    display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 9px;
+    cursor: pointer; border: 1px solid transparent; position: relative;
+    user-select: none; -webkit-user-select: none;
+  }
+  .ce:hover { background: #151a23; }
+  .ce.on { background: #1a1a16; border-color: #4c3f1e; }
+  .ce .box {
+    flex: 0 0 auto; width: 15px; height: 15px; border-radius: 4px;
+    border: 1px solid #39414f; display: grid; place-items: center;
+    font-size: 10px; color: #151105;
+  }
+  .ce.on .box { background: var(--gold); border-color: var(--gold); }
+  .ce.on .box::after { content: '✓'; font-weight: 700; }
+  .ce-face {
+    width: 42px; height: 42px; border-radius: 6px; flex: 0 0 auto; overflow: hidden;
+    background: #1a2029; border: 1px solid #2a3140; position: relative;
+    display: grid; place-items: center; color: #39445a; font-size: 15px;
+    font-family: "Yu Mincho", "Songti SC", serif;
+  }
+  .ce-face img, .face img, .mini-face img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .ce-face i, .face i, .mini-face i { font-style: normal; position: relative; z-index: 0; }
+  .ce.on .ce-face { border-color: #6b5626; }
+  .ce-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ce-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ce.on .ce-name { color: var(--gold); }
+  .ce-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ce-meta .cond { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kind { font-style: normal; font-size: 10px; padding: 1px 5px; border-radius: 4px; flex: 0 0 auto; }
+  .k-limited { background: #3a2a12; color: #e8c15a; }
+  .k-all { background: #1d2a3a; color: #7fb0dd; }
+  .k-event { background: #33202a; color: #c78fa4; }
+  .k-flat { background: #24322a; color: #84bd94; }
+  .ce-right { flex: 0 0 auto; text-align: right; display: flex; flex-direction: column; gap: 2px; }
+  .ce-right b { font-size: 13px; color: var(--gold); font-weight: 600; }
+  .ce-right small { font-size: 10px; color: var(--muted); }
+
+  /* ---------- 结果区 ---------- */
+  .result { background: var(--bg); }
+  .selbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 11px 16px; border-bottom: 1px solid var(--line-soft); min-height: 52px;
+  }
+  .selbar .hint { color: var(--muted); font-size: 12.5px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .chip-ce {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    background: #1e1a10; border: 1px solid #4c3f1e; color: #efe3c4;
+    padding: 4px 9px; border-radius: 20px; font-size: 12px;
+  }
+  .chip-ce em { font-style: normal; color: var(--gold); }
+  .chip-ce i { font-style: normal; color: #8a7a4e; }
+  .chip-face {
+    width: 18px; height: 18px; border-radius: 4px; overflow: hidden; flex: 0 0 auto;
+    background: #1a2029; display: block; position: relative;
+  }
+  .chip-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .chip-ce:hover { border-color: #7a6330; }
+  .chip-ce.small { padding: 3px 8px; margin: 4px 4px 0 0; cursor: default; }
+  .warn { font-size: 11.5px; color: #d98a6a; }
+  .ghost {
+    background: transparent; border: 1px solid var(--line); color: var(--muted);
+    padding: 5px 11px; border-radius: 7px; cursor: pointer; font-size: 12px; font-family: inherit;
+  }
+  .ghost:hover { color: var(--text); border-color: #3a4353; }
+
+  .result-head {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    border-bottom: 1px solid var(--line-soft); flex-wrap: wrap;
+  }
+  select {
+    background: #0d1016; color: var(--text); border: 1px solid var(--line);
+    border-radius: 7px; padding: 6px 8px; font-size: 12px; outline: none; font-family: inherit;
+  }
+  .spacer { flex: 1; }
+
+  .summary { padding: 10px 18px 6px; color: var(--muted); font-size: 13px; }
+  .summary b { color: var(--text); }
+  .summary b.gold, .gold { color: var(--gold); }
+
+  .rows { overflow-y: auto; padding: 4px 10px 20px; flex: 1; }
+  .group {
+    display: flex; align-items: center; gap: 8px; padding: 10px 8px 4px;
+    color: var(--muted); font-size: 12px; letter-spacing: 1px;
+  }
+  .group span { color: var(--gold); }
+  .group em { font-style: normal; opacity: .6; }
+
+  .row {
+    display: flex; align-items: center; gap: 12px; padding: 8px 10px;
+    border-radius: 9px; cursor: pointer; border: 1px solid transparent;
+    user-select: none; -webkit-user-select: none;
+  }
+  .row:hover { background: #151a23; border-color: var(--line); }
+  .face {
+    width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto; overflow: hidden;
+    border: 1px solid #2a3140; position: relative; display: grid; place-items: center;
+    background: #1a2029; color: #3f4a5e; font-size: 13px;
+  }
+  .face.big { width: 74px; height: 74px; border-radius: 12px; font-size: 22px; }
+  .who { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  .nm { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .cls { font-style: normal; padding: 1px 6px; border-radius: 4px; background: #222a36; color: #b9c4d6; }
+  .c-saber { background: #1e2b4a; color: #8fb0ea; } .c-archer { background: #3a2020; color: #e09a9a; }
+  .c-lancer { background: #3a2f17; color: #e0c488; } .c-rider { background: #1c323a; color: #8fc6d6; }
+  .c-caster { background: #2b2140; color: #c0a6e6; } .c-assassin { background: #262c36; color: #a8b4c6; }
+  .c-berserker { background: #3a1f2a; color: #e09ab0; }
+  .c-ruler, .c-avenger, .c-moonCancer, .c-alterEgo, .c-foreigner, .c-pretender, .c-beast,
+  .c-shielder { background: #332916; color: #d9c08a; }
+  .attr { font-style: normal; padding: 1px 5px; border-radius: 4px; border: 1px solid #2c3442; }
+  .stars { color: #c8a75a; letter-spacing: -1px; }
+
+  .dots { display: flex; gap: 3px; flex: 0 0 auto; }
+  .dot { width: 9px; height: 9px; border-radius: 2px; background: #232935; display: inline-block; }
+  .dot.on { background: var(--gold); }
+  .dot.on.cond { background: transparent; border: 1.5px solid var(--gold); }
+  .dot.off { background: #2f3543; }
+  .legend { font-size: 11px; color: var(--muted); margin-left: 10px; white-space: nowrap; }
+  .legend .dot { vertical-align: 1px; margin-right: 4px; }
+
+  .total {
+    flex: 0 0 auto; width: 96px; text-align: right; font-size: 15px; color: var(--gold);
+    font-weight: 600; display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+  }
+  .total small { font-size: 10.5px; color: var(--muted); font-weight: 400; }
+  .total small.miss { color: #c58b5e; }
+
+  /* ---------- 空状态 ---------- */
+  .empty { text-align: center; padding: 72px 20px; color: var(--muted); }
+  .empty-icon {
+    font-family: "Yu Mincho", serif; font-size: 44px; color: #2b3242; margin-bottom: 10px;
+  }
+  .empty p { margin: 6px 0; font-size: 13.5px; color: #c6ccd9; }
+  .empty p.muted, .muted { color: var(--muted); font-size: 12.5px; line-height: 1.9; }
+  .empty-small { padding: 26px 10px; text-align: center; color: var(--muted); font-size: 12.5px; }
+  .fatal { padding: 60px; color: #e09a9a; line-height: 2; }
+  .fatal code { background: #1b202a; padding: 2px 6px; border-radius: 4px; }
+
+  /* ---------- 详情弹窗 ---------- */
+  .modal {
+    position: fixed; inset: 0; background: rgba(4,6,10,.72); backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; padding: 24px; z-index: 50;
+  }
+  .modal.show { display: flex; }
+  .modal-box {
+    position: relative; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; width: min(620px, 100%); max-height: 84vh; overflow-y: auto;
+    padding: 22px 24px 26px; box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  }
+  .modal-box .close {
+    position: absolute; right: 14px; top: 12px; background: transparent; border: 0;
+    color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1;
+  }
+  .modal-box .close:hover { color: var(--text); }
+  .detail-head { display: flex; gap: 16px; align-items: center; }
+  .detail-head h2 { margin: 0 0 6px; font-size: 19px; }
+  .sum-line { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .modal-box h3 {
+    margin: 22px 0 6px; font-size: 13px; color: var(--muted); font-weight: 500;
+    border-top: 1px solid var(--line-soft); padding-top: 16px;
+  }
+  .modal-box h3 em { font-style: normal; color: var(--gold); }
+  .detail-list { list-style: none; margin: 0; padding: 0; }
+  .detail-list li {
+    display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px;
+  }
+  .detail-list li.on { background: #1a1a16; }
+  .detail-list li.none { color: var(--muted); font-size: 12.5px; }
+  .mini-face {
+    width: 28px; height: 28px; border-radius: 5px; flex: 0 0 auto; overflow: hidden;
+    background: #1a2029; border: 1px solid #2a3140; position: relative;
+  }
+  .detail-list .t { flex: 1; font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; }
+  .detail-list .t em { font-style: normal; color: var(--muted); font-size: 11px; }
+  .detail-list b { color: var(--gold); font-size: 13px; font-weight: 600; }
+  .miss-box { margin-top: 16px; font-size: 12px; color: var(--muted); }
+  .miss-box b { color: #c58b5e; margin-right: 8px; font-weight: 500; }
+
+  /* ---------- 更新弹窗 ---------- */
+  .upd-btn { white-space: nowrap; }
+  .modal-box.upd { width: min(520px, 100%); }
+  .modal-box.upd h2 { margin: 0 0 8px; font-size: 18px; }
+  .modal-box.upd .muted { margin: 0 0 16px; line-height: 1.7; }
+  .steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .step { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .step i {
+    width: 9px; height: 9px; border-radius: 50%; background: #2c3342; flex: 0 0 auto;
+    transition: .2s;
+  }
+  .step .txt { flex: 1; }
+  .step .tm { font-style: normal; font-size: 11.5px; color: #5f6779; }
+  .step.run { color: var(--text); }
+  .step.run i { background: var(--gold); box-shadow: 0 0 0 3px rgba(227,192,106,.16); animation: pulse 1.1s infinite; }
+  .step.ok { color: #9fb0a6; }
+  .step.ok i { background: var(--ok); }
+  .step.err { color: #e09a9a; }
+  .step.err i { background: #c05a5a; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .upd-result { font-size: 12.5px; line-height: 1.7; min-height: 18px; }
+  .upd-result.ok { color: var(--ok); }
+  .upd-result.err { color: #e09a9a; }
+  .upd-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+  /* ---------- toast ---------- */
+  #toast {
+    position: fixed; left: 50%; bottom: 40px; transform: translate(-50%, 12px);
+    background: #222836; color: var(--text); padding: 9px 18px; border-radius: 8px;
+    font-size: 12.5px; opacity: 0; pointer-events: none; transition: .2s; z-index: 99;
+    border: 1px solid #333c4e;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: #262d3a; border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: #333b4b; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 46vh 1fr; }
+    .panel:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
+    .top { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo">絆</span>
+      <div>
+        <h1>FGO 羁绊户口本</h1>
+        <p>选几张羁绊加成礼装，看谁能同时吃满</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="seg" id="regionSeg">
+        <button data-region="CN">国服</button>
+        <button data-region="JP">日服</button>
+      </div>
+      <button class="ghost upd-btn" id="updateBtn">更新数据</button>
+      <label class="switch"><input type="checkbox" id="mlb"><span>满破</span></label>
+      <span class="ver" id="ver"></span>
+    </div>
+  </header>
+
+  <main>
+    <aside class="panel">
+      <div class="panel-head">
+        <input id="q" type="search" placeholder="搜索礼装 / 特性，按 / 快速定位">
+        <div class="tabs" id="tabs">
+          <button data-tab="all" class="on">全部</button>
+          <button data-tab="limited">限定户口</button>
+          <button data-tab="allOnly">全体加成</button>
+          <button data-tab="event">事件</button>
+          <button data-tab="flat">点数</button>
+        </div>
+      </div>
+      <div class="ce-list" id="ceList"></div>
+    </aside>
+
+    <section class="panel result">
+      <div class="selbar" id="selbar"></div>
+      <div class="result-head">
+        <div class="seg" id="modes">
+          <button data-mode="all" class="on">全中</button>
+          <button data-mode="near">差一张</button>
+        </div>
+        <select id="classFilter"></select>
+        <select id="sort">
+          <option value="pct">按合计加成排</option>
+          <option value="no">按图鉴编号排</option>
+          <option value="cls">按职阶分组</option>
+        </select>
+        <span class="spacer"></span>
+        <button class="ghost" id="export">导出结果</button>
+      </div>
+      <div class="summary" id="summary"></div>
+      <div class="rows" id="rows"></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal"><div class="modal-box" id="modalBox"></div></div>
+
+<div class="modal" id="updateModal">
+  <div class="modal-box upd">
+    <button class="close" id="updClose">×</button>
+    <h2 id="updTitle">数据更新</h2>
+    <p class="muted" id="updHint">从 Atlas Academy 拉取最新数据。</p>
+    <div class="steps" id="updSteps">
+      <div class="step" data-step="equip"><i></i><span class="txt">下载礼装数据</span><em class="tm"></em></div>
+      <div class="step" data-step="equipParse"><i></i><span class="txt">解析礼装数据</span><em class="tm"></em></div>
+      <div class="step" data-step="svt"><i></i><span class="txt">下载从者数据</span><em class="tm"></em></div>
+      <div class="step" data-step="parse"><i></i><span class="txt">解析从者数据</span><em class="tm"></em></div>
+      <div class="step" data-step="done"><i></i><span class="txt">完成</span><em class="tm"></em></div>
+    </div>
+    <div class="upd-result" id="updResult"></div>
+    <div class="upd-actions">
+      <button class="ghost" id="updReset">恢复内置数据</button>
+      <button class="ghost" id="updClose2">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="updater.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

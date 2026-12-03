@@ -1,0 +1,18 @@
+# 原始数据缓存（脚本会自动在系统临时目录重建）
+.cache/
+
+# 本地测试残留
+.tmp/
+.prof*/
+.edgeprof/
+node_modules/
+
+# 系统/编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 日志
+*.log
